@@ -25,8 +25,9 @@ window.BX_CONFIG = {
 ```
 
 - Campos vazios são ignorados. O diagnóstico continua a funcionar e grava o resultado em `localStorage` (`bx_scorecard_result`).
-- Com `HUBSPOT_PORTAL_ID` + `HUBSPOT_FORM_GUID`, o scorecard envia o lead pela [API pública de formulários v3](https://developers.hubspot.com/docs/api/marketing/forms) (`firstname`, `email`, `message` com o diagnóstico; `phone` se houver WhatsApp). Crie no HubSpot um form com esses campos.
-- Com `WEBHOOK_URL`, é feito `POST` JSON com o payload completo: `name`, `email`, `lgpd_consent`, `score_total`, `score_d1`…`score_d5`, `profile`, `book_stage`, `goal`, `obstacle`, `recommended_plan`, `whatsapp`, `utm_*`.
+- Com `HUBSPOT_PORTAL_ID` + `HUBSPOT_FORM_GUID`, o scorecard envia o lead **uma vez**, na tela de captura, pela [API pública de formulários v3](https://developers.hubspot.com/docs/api/marketing/forms) (`firstname`, `email`, `message` com o diagnóstico). O `fetch` usa `keepalive: true` para o POST não ser cancelado se a pessoa abrir o checkout. Crie no HubSpot um form com esses campos.
+- Com `WEBHOOK_URL`, é feito o mesmo POST único (JSON) com: `name`, `email`, `lgpd_consent`, `score_total`, `score_d1`…`score_d5`, `profile`, `book_stage`, `goal`, `obstacle`, `recommended_plan`, `utm_*`.
+- O WhatsApp opcional, depois do resultado, grava só em `localStorage` — não reenvia o lead ao HubSpot nem ao webhook.
 - Eventos (`dataLayer` / `gtag` / `fbq`, quando existirem): `scorecard_start`, `scorecard_step`, `scorecard_complete`, `generate_lead`, `begin_checkout`.
 
 ## Páginas
