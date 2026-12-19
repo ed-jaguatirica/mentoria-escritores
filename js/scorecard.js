@@ -167,6 +167,7 @@
   ];
 
   var TOTAL_STEPS = QUESTIONS.length + QUAL.length;
+  var clickLockUntil = 0;
 
   var state = {
     screen: "intro",
@@ -178,6 +179,14 @@
     lgpd: false,
     whatsapp: ""
   };
+
+  function lockClicks(ms) {
+    clickLockUntil = Date.now() + (ms || 400);
+  }
+
+  function clicksLocked() {
+    return Date.now() < clickLockUntil;
+  }
 
   var root = document.getElementById("dx-app");
   if (!root) return;
@@ -387,7 +396,9 @@
                   text: "Li e concordo com a Política de Privacidade da Bookxpress."
                 }
               }
-            })
+            }),
+            mode: "cors",
+            keepalive: true
           }
         ).catch(function () {
           return null;
@@ -479,13 +490,11 @@
       (i === 0 ? " disabled" : "") +
       ">← Voltar</button></div>" +
       "</div>";
-    root.querySelectorAll(".dx-opt").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        state.answers[i] = Number(btn.getAttribute("data-idx"));
-        track("scorecard_step", { step: i + 1, dim: q.dim });
-        state.step += 1;
-        render();
-      });
+    bindOptionClicks(function (btn) {
+      state.answers[i] = Number(btn.getAttribute("data-idx"));
+      track("scorecard_step", { step: i + 1, dim: q.dim });
+      state.step += 1;
+      render();
     });
     document.getElementById("dx-back").addEventListener("click", function () {
       if (state.step === 0) return;
@@ -520,14 +529,12 @@
       "</div>" +
       '<div class="dx-nav"><button type="button" class="dx-back" id="dx-back">← Voltar</button></div>' +
       "</div>";
-    root.querySelectorAll(".dx-opt").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        state.qual[q.key] = btn.getAttribute("data-value");
-        track("scorecard_step", { step: state.step + 1, kind: "qual", key: q.key });
-        state.step += 1;
-        if (state.step >= TOTAL_STEPS) state.screen = "capture";
-        render();
-      });
+    bindOptionClicks(function (btn) {
+      state.qual[q.key] = btn.getAttribute("data-value");
+      track("scorecard_step", { step: state.step + 1, kind: "qual", key: q.key });
+      state.step += 1;
+      if (state.step >= TOTAL_STEPS) state.screen = "capture";
+      render();
     });
     document.getElementById("dx-back").addEventListener("click", function () {
       state.step -= 1;
@@ -688,7 +695,7 @@
       mention +
       '<a class="btn btn-primary" id="dx-checkout" href="' +
       profile.plan.url +
-      '" data-plan="' +
+      '" target="_blank" rel="noopener noreferrer" data-plan="' +
       escapeHtml(profile.plan.name) +
       '">Quero o plano ' +
       escapeHtml(profile.plan.name) +
@@ -728,14 +735,27 @@
       state.whatsapp = document.getElementById("dx-wa").value.trim();
       var data = payload(profile, scores, total);
       saveLocal(data);
-      if (state.whatsapp) submitLeads(data);
       document.getElementById("dx-wa-ok").textContent = state.whatsapp
-        ? "Contacto guardado. Obrigado."
-        : "Campo em branco — nada foi enviado.";
+        ? "Número guardado neste dispositivo. Não reenviamos o diagnóstico."
+        : "Campo em branco — nada foi guardado.";
+    });
+  }
+
+  function bindOptionClicks(onChoose) {
+    root.querySelectorAll(".dx-opt").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (clicksLocked() || btn.disabled) return;
+        lockClicks(450);
+        root.querySelectorAll(".dx-opt").forEach(function (b) {
+          b.disabled = true;
+        });
+        onChoose(btn);
+      });
     });
   }
 
   function render() {
+    lockClicks(350);
     var faq = document.getElementById("faq-dx");
     if (faq) {
       faq.style.display = state.screen === "intro" || state.screen === "result" ? "" : "none";

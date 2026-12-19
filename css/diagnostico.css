@@ -296,7 +296,7 @@
 
 @media print {
   nav, footer, .dx-tools, .dx-whats, .dx-cta-box a.btn,
-  .dx-home, .exit-modal { display: none !important; }
+  .dx-home, .exit-modal, #faq-dx { display: none !important; }
   .dx-wrap { padding: 0; }
   .dx-card { box-shadow: none; border: none; }
   .dx-ring { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
